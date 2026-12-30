@@ -4,7 +4,7 @@ import imageio_ffmpeg
 from ddgs import DDGS
 from cles_cf import CF_ACCOUNT_ID, CF_API_TOKEN
 from video_engine import produire_video_intelligente
-from audio_engine import generer_voix_off, mixer_audio_sur_video
+from audio_engine import generer_voix_off, mixer_audio_sur_video, definir_voix
 
 CF_DOMAIN = "api.cloudflare." + "com"
 CF_BASE = f"https://{CF_DOMAIN}/client/v4/accounts/{CF_ACCOUNT_ID}/ai/run"
@@ -151,6 +151,16 @@ class StudioHandler(BaseHTTPRequestHandler):
             self.send_error(404)
 
     def do_POST(self):
+        if self.path == "/api/voice":
+            length = int(self.headers.get("Content-Length", 0))
+            body = json.loads(self.rfile.read(length).decode())
+            nom_voix = definir_voix(body.get("genre", "homme"))
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json")
+            self.end_headers()
+            self.wfile.write(json.dumps({"voix": nom_voix}).encode())
+            return
+
         if self.path == "/api/reset":
             messages_historique[:] = [{"role": "system", "content": SYSTEM_PROMPT}]
             self.send_response(200)

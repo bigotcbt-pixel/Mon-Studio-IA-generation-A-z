@@ -31,6 +31,7 @@
   <h1>🎬 Studio IA — Scénario, Image & Vidéo</h1>
   <div style="display:flex;align-items:center;gap:12px;">
     <span>Dossier : ~/mes_scenes</span>
+    <button id="voiceBtn" type="button" class="btn-icon" style="padding:8px 14px;font-size:13px;">🎙️ Voix : Henri (Homme)</button>
     <button id="resetBtn" type="button" class="btn-icon" style="padding:8px 14px;font-size:13px;">🔄 Nouvelle demande</button>
   </div>
 </header>
@@ -81,6 +82,18 @@ function addMsg(text, cls, medias = []) {
   return div;
 }
 
+
+let genreActuel = "homme";
+document.getElementById("voiceBtn").onclick = async () => {
+  genreActuel = (genreActuel === "homme") ? "femme" : "homme";
+  const res = await fetch("/api/voice", {
+    method: "POST",
+    headers: {"Content-Type": "application/json"},
+    body: JSON.stringify({ genre: genreActuel })
+  });
+  const data = await res.json();
+  document.getElementById("voiceBtn").textContent = "🎙️ Voix : " + data.voix;
+};
 document.getElementById('resetBtn').onclick = async () => {
   await fetch('/api/reset', { method: 'POST' });
   chat.innerHTML = '<div class="msg bot">Nouvelle session prête ! Que veux-tu créer ou importer maintenant ?</div>';
