@@ -1,27 +1,27 @@
-import os, re, subprocess, time
+import asyncio, os, re, subprocess, time
+import edge_tts
 import imageio_ffmpeg
 
 DOSSIER_MEDIA = os.path.expanduser("~/mes_scenes")
 
+async def _generer_mp3_neural(texte, chemin_mp3, voix="fr-FR-HenriNeural"):
+    communicate = edge_tts.Communicate(texte, voix, rate="-5%", pitch="-2Hz")
+    await communicate.save(chemin_mp3)
+
 def generer_voix_off(texte_francais: str, nom_fichier: str, medias_crees: list) -> str:
-    print(f"🎙️ [Voix Off] Génération audio : '{texte_francais[:50]}...'")
+    print(f"🎙️ [Voix Off Neuronale] Génération : '{texte_francais[:50]}...'")
     try:
         nom_propre = re.sub(r"[^a-zA-Z0-9_-]", "_", nom_fichier)
         if not nom_propre.endswith(".mp3"):
             nom_propre += f"_{int(time.time())}.mp3"
         chemin_mp3 = os.path.join(DOSSIER_MEDIA, nom_propre)
-        chemin_wav = chemin_mp3.replace(".mp3", ".wav")
 
-        # Génération directe en WAV standard lisible par tous les lecteurs
-        subprocess.run(["say", "--file-format=WAVE", "--data-format=LEI16@22050", "-o", chemin_wav, texte_francais], check=True)
-        ffmpeg_bin = imageio_ffmpeg.get_ffmpeg_exe()
-        subprocess.run([ffmpeg_bin, "-y", "-i", chemin_wav, "-codec:a", "libmp3lame", "-b:a", "192k", chemin_mp3], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=True)
-        if os.path.exists(chemin_wav):
-            os.remove(chemin_wav)
+        # Voix masculine cinéma (fr-FR-HenriNeural) — vous pouvez aussi mettre "fr-FR-DeniseNeural"
+        asyncio.run(_generer_mp3_neural(texte_francais, chemin_mp3, "fr-FR-HenriNeural"))
 
         medias_crees.append({"type": "audio", "url": f"/media/{nom_propre}"})
-        print(f"🔊 Audio enregistré : {nom_propre}")
-        return f"Succès : voix off enregistrée sous '{nom_propre}'"
+        print(f"🔊 Voix off HD enregistrée : {nom_propre}")
+        return f"Succès : voix off naturelle enregistrée sous '{nom_propre}'"
     except Exception as e:
         print(f"❌ Erreur voix off : {e}")
         return f"Erreur voix off : {e}"
