@@ -4,24 +4,42 @@ import imageio_ffmpeg
 
 DOSSIER_MEDIA = os.path.expanduser("~/mes_scenes")
 
-async def _generer_mp3_neural(texte, chemin_mp3, voix="fr-FR-HenriNeural"):
-    communicate = edge_tts.Communicate(texte, voix, rate="-5%", pitch="-2Hz")
+VOIX_DISPONIBLES = {
+    "henri": ("fr-FR-HenriNeural", "-5%", "-2Hz"),
+    "denise": ("fr-FR-DeniseNeural", "-5%", "+0Hz"),
+    "remy": ("fr-FR-RemyMultilingualNeural", "-3%", "-1Hz"),
+    "vivienne": ("fr-FR-VivienneMultilingualNeural", "-4%", "+0Hz"),
+    "antoine": ("fr-CA-AntoineNeural", "-5%", "-2Hz"),
+    "sylvie": ("fr-CA-SylvieNeural", "-4%", "+0Hz"),
+}
+
+VOIX_ACTUELLE = "henri"
+
+def definir_voix(cle: str) -> str:
+    global VOIX_ACTUELLE
+    if cle in VOIX_DISPONIBLES:
+        VOIX_ACTUELLE = cle
+    return VOIX_ACTUELLE
+
+async def _generer_mp3_neural(texte, chemin_mp3):
+    voix_id, rate, pitch = VOIX_DISPONIBLES.get(VOIX_ACTUELLE, VOIX_DISPONIBLES["henri"])
+    communicate = edge_tts.Communicate(texte, voix_id, rate=rate, pitch=pitch)
     await communicate.save(chemin_mp3)
 
 def generer_voix_off(texte_francais: str, nom_fichier: str, medias_crees: list) -> str:
-    print(f"🎙️ [Voix Off Neuronale] Génération : '{texte_francais[:50]}...'")
+    voix_id = VOIX_DISPONIBLES.get(VOIX_ACTUELLE, VOIX_DISPONIBLES["henri"])[0]
+    print(f"🎙️ [Voix Off - {voix_id}] Génération : '{texte_francais[:50]}...'")
     try:
         nom_propre = re.sub(r"[^a-zA-Z0-9_-]", "_", nom_fichier)
         if not nom_propre.endswith(".mp3"):
             nom_propre += f"_{int(time.time())}.mp3"
         chemin_mp3 = os.path.join(DOSSIER_MEDIA, nom_propre)
 
-        # Voix masculine cinéma (fr-FR-HenriNeural) — vous pouvez aussi mettre "fr-FR-DeniseNeural"
-        asyncio.run(_generer_mp3_neural(texte_francais, chemin_mp3, "fr-FR-HenriNeural"))
+        asyncio.run(_generer_mp3_neural(texte_francais, chemin_mp3))
 
         medias_crees.append({"type": "audio", "url": f"/media/{nom_propre}"})
         print(f"🔊 Voix off HD enregistrée : {nom_propre}")
-        return f"Succès : voix off naturelle enregistrée sous '{nom_propre}'"
+        return f"Succès : voix off enregistrée sous '{nom_propre}' avec {voix_id}"
     except Exception as e:
         print(f"❌ Erreur voix off : {e}")
         return f"Erreur voix off : {e}"
