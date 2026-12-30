@@ -10,14 +10,14 @@ def generer_voix_off(texte_francais: str, nom_fichier: str, medias_crees: list) 
         if not nom_propre.endswith(".mp3"):
             nom_propre += f"_{int(time.time())}.mp3"
         chemin_mp3 = os.path.join(DOSSIER_MEDIA, nom_propre)
-        chemin_aiff = chemin_mp3.replace(".mp3", ".aiff")
+        chemin_wav = chemin_mp3.replace(".mp3", ".wav")
 
-        # Utilise la voix française par défaut du Mac (sans forcer Thomas s'il n'est pas installé)
-        subprocess.run(["say", "-o", chemin_aiff, texte_francais], check=True)
+        # Génération directe en WAV standard lisible par tous les lecteurs
+        subprocess.run(["say", "--file-format=WAVE", "--data-format=LEI16@22050", "-o", chemin_wav, texte_francais], check=True)
         ffmpeg_bin = imageio_ffmpeg.get_ffmpeg_exe()
-        subprocess.run([ffmpeg_bin, "-y", "-i", chemin_aiff, "-codec:a", "libmp3lame", "-b:a", "192k", chemin_mp3], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=True)
-        if os.path.exists(chemin_aiff):
-            os.remove(chemin_aiff)
+        subprocess.run([ffmpeg_bin, "-y", "-i", chemin_wav, "-codec:a", "libmp3lame", "-b:a", "192k", chemin_mp3], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=True)
+        if os.path.exists(chemin_wav):
+            os.remove(chemin_wav)
 
         medias_crees.append({"type": "audio", "url": f"/media/{nom_propre}"})
         print(f"🔊 Audio enregistré : {nom_propre}")
@@ -40,7 +40,6 @@ def mixer_audio_sur_video(nom_video: str, nom_audio: str, medias_crees: list) ->
         chemin_final = os.path.join(DOSSIER_MEDIA, nom_final)
 
         ffmpeg_bin = imageio_ffmpeg.get_ffmpeg_exe()
-        # Mixage propre sans couper la vidéo si l'audio est plus court
         subprocess.run([
             ffmpeg_bin, "-y", "-i", chemin_vid, "-i", chemin_aud,
             "-c:v", "copy", "-c:a", "aac", "-b:a", "192k",
