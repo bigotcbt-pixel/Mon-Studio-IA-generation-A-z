@@ -62,7 +62,7 @@ function addMsg(text, cls, medias = []) {
     medias.forEach(m => {
       if (m.type === 'video') {
         const vid = document.createElement('video');
-        vid.src = m.url; vid.controls = true; vid.autoplay = true; vid.loop = true; vid.muted = true;
+        vid.src = m.url; vid.controls = true;  vid.loop = true; vid.muted = true;
         gal.appendChild(vid);
       } else if (m.type === 'audio') {
         const aud = document.createElement('audio');
