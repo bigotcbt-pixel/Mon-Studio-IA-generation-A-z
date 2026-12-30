@@ -1,3 +1,4 @@
+from audio_engine import generer_voix_off, mixer_audio_sur_video
 from video_engine import produire_video_intelligente
 import base64, json, os, re, ssl, subprocess, time, traceback, urllib.request, webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
