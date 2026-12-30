@@ -31,7 +31,14 @@
   <h1>🎬 Studio IA — Scénario, Image & Vidéo</h1>
   <div style="display:flex;align-items:center;gap:12px;">
     <span>Dossier : ~/mes_scenes</span>
-    <button id="voiceBtn" type="button" class="btn-icon" style="padding:8px 14px;font-size:13px;">🎙️ Voix : Henri (Homme)</button>
+    <select id="voiceSelect" class="btn-icon" style="padding:8px 12px;font-size:13px;">
+      <option value="henri">🎙️ Henri (Homme - Grave)</option>
+      <option value="denise">🎙️ Denise (Femme - Claire)</option>
+      <option value="remy">🎙️ Rémy (Homme - Moderne)</option>
+      <option value="vivienne">🎙️ Vivienne (Femme - Douce)</option>
+      <option value="antoine">🎙️ Antoine (Québec - Posé)</option>
+      <option value="sylvie">🎙️ Sylvie (Québec - Naturelle)</option>
+    </select>
     <button id="resetBtn" type="button" class="btn-icon" style="padding:8px 14px;font-size:13px;">🔄 Nouvelle demande</button>
   </div>
 </header>
@@ -83,16 +90,12 @@ function addMsg(text, cls, medias = []) {
 }
 
 
-let genreActuel = "homme";
-document.getElementById("voiceBtn").onclick = async () => {
-  genreActuel = (genreActuel === "homme") ? "femme" : "homme";
-  const res = await fetch("/api/voice", {
+document.getElementById("voiceSelect").onchange = async (e) => {
+  await fetch("/api/voice", {
     method: "POST",
     headers: {"Content-Type": "application/json"},
-    body: JSON.stringify({ genre: genreActuel })
+    body: JSON.stringify({ genre: e.target.value })
   });
-  const data = await res.json();
-  document.getElementById("voiceBtn").textContent = "🎙️ Voix : " + data.voix;
 };
 document.getElementById('resetBtn').onclick = async () => {
   await fetch('/api/reset', { method: 'POST' });
