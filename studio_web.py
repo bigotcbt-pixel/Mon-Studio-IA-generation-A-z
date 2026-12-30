@@ -1,3 +1,4 @@
+import urllib.error
 from audio_engine import generer_voix_off, mixer_audio_sur_video
 from video_engine import produire_video_intelligente
 import base64, json, os, re, ssl, subprocess, time, traceback, urllib.request, webbrowser
@@ -115,16 +116,20 @@ def generer_video_ia(nom_image_source, prompt_mouvement_anglais, medias_crees):
         return f"Erreur vidéo IA : {e}"
 
 TOOLS = [
-    {"type": "function", "function": {"name": "rechercher_sur_web", "description": "Recherche sur Internet.", "parameters": {"type": "object", "properties": {"requete": {"type": "string"}}, "required": ["requete"]}}},
-    {"type": "function", "function": {"name": "generer_image", "description": "Génère une image cinéma.", "parameters": {"type": "object", "properties": {"prompt_anglais": {"type": "string"}, "nom_fichier": {"type": "string"}}, "required": ["prompt_anglais", "nom_fichier"]}}},
-    {"type": "function", "function": {"name": "creer_clip_video", "description": "Anime une image en clip vidéo MP4.", "parameters": {"type": "object", "properties": {"nom_image_source": {"type": "string"}, "duree_secondes": {"type": "integer"}, "mouvement": {"type": "string", "enum": ["zoom_avant", "panoramique"]}}, "required": ["nom_image_source", "duree_secondes", "mouvement"]}}},
-    {"type": "function", "function": {"name": "assembler_film", "description": "Assemble tous les clips vidéo MP4 du dossier en un seul film complet.", "parameters": {"type": "object", "properties": {"nom_film": {"type": "string"}}, "required": ["nom_film"]}}},
-    {"type": "function", "function": {"name": "generer_video_ia", "description": "Anime réellement une image avec une IA vidéo générative (mouvements réels des personnages et décors).", "parameters": {"type": "object", "properties": {"nom_image_source": {"type": "string"}, "prompt_mouvement_anglais": {"type": "string"}}, "required": ["nom_image_source", "prompt_mouvement_anglais"]}}}
+    {"type": "function", "function": {"name": "rechercher_sur_web", "description": "Recherche des informations sur Internet.", "parameters": {"type": "object", "properties": {"requete": {"type": "string"}}, "required": ["requete"]}}},
+    {"type": "function", "function": {"name": "generer_image", "description": "Genere une image haute qualite.", "parameters": {"type": "object", "properties": {"prompt_anglais": {"type": "string"}, "nom_fichier": {"type": "string"}}, "required": ["prompt_anglais", "nom_fichier"]}}},
+    {"type": "function", "function": {"name": "creer_clip_video", "description": "Anime une image en clip video MP4.", "parameters": {"type": "object", "properties": {"nom_image_source": {"type": "string"}, "duree_secondes": {"type": "integer"}, "mouvement": {"type": "string", "enum": ["zoom_avant", "panoramique"]}}, "required": ["nom_image_source", "duree_secondes", "mouvement"]}}},
+    {"type": "function", "function": {"name": "assembler_film", "description": "Assemble tous les clips MP4 du dossier en un film complet.", "parameters": {"type": "object", "properties": {"nom_film": {"type": "string"}}, "required": ["nom_film"]}}},
+    {"type": "function", "function": {"name": "generer_video_ia", "description": "Anime reellement une image avec une IA video generative.", "parameters": {"type": "object", "properties": {"nom_image_source": {"type": "string"}, "prompt_mouvement_anglais": {"type": "string"}}, "required": ["nom_image_source", "prompt_mouvement_anglais"]}}},
+    {"type": "function", "function": {"name": "generer_voix_off", "description": "Genere un fichier audio MP3 de voix off en francais.", "parameters": {"type": "object", "properties": {"texte_francais": {"type": "string"}, "nom_fichier": {"type": "string"}}, "required": ["texte_francais", "nom_fichier"]}}},
+    {"type": "function", "function": {"name": "mixer_audio_sur_video", "description": "Mixe un fichier audio sur une video MP4.", "parameters": {"type": "object", "properties": {"nom_video": {"type": "string"}, "nom_audio": {"type": "string"}}, "required": ["nom_video", "nom_audio"]}}}
 ]
 
 def appeler_cf(msgs):
-    if len(msgs) > 11:
-        msgs = [msgs[0]] + msgs[-10:]
+    if len(msgs) > 12:
+        msgs = [msgs[0]] + msgs[-8:]
+        while len(msgs) > 1 and msgs[1].get("role") == "tool":
+            msgs.pop(1)
     req = urllib.request.Request(f"{CF_BASE}/{MODELE_TEXTE}", data=json.dumps({"messages": msgs, "tools": TOOLS}).encode(), headers=HEADERS)
     try:
         with urllib.request.urlopen(req, context=ctx, timeout=45) as resp:
@@ -241,8 +246,13 @@ class StudioHandler(BaseHTTPRequestHandler):
                         reply = res.get("response", "")
                         messages_historique.append({"role": "assistant", "content": reply})
                         break
+            except urllib.error.HTTPError as e:
+                detail = e.read().decode("utf-8", errors="ignore")
+                del messages_historique[1:]
+                reply = f"❌ Erreur API ({e.code}) : {detail}"
             except Exception as e:
                 traceback.print_exc()
+                del messages_historique[1:]
                 reply = f"❌ Erreur interne : {e}"
 
             self.send_response(200)
