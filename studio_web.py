@@ -41,6 +41,16 @@ ENDPOINTS_OPENAI = {
     "google": ("https://generativelanguage.googleapis." + "com/v1beta/openai/chat/completions", "gemini-2.5-flash"),
 }
 
+TOOLS = [
+    {"type": "function", "function": {"name": "rechercher_sur_web", "description": "Recherche sur Internet.", "parameters": {"type": "object", "properties": {"requete": {"type": "string"}}, "required": ["requete"]}}},
+    {"type": "function", "function": {"name": "generer_image", "description": "Genere une image cinema.", "parameters": {"type": "object", "properties": {"prompt_anglais": {"type": "string"}, "nom_fichier": {"type": "string"}}, "required": ["prompt_anglais", "nom_fichier"]}}},
+    {"type": "function", "function": {"name": "creer_clip_video", "description": "Anime une image en clip video MP4.", "parameters": {"type": "object", "properties": {"nom_image_source": {"type": "string"}, "duree_secondes": {"type": "integer"}, "mouvement": {"type": "string"}}, "required": ["nom_image_source"]}}},
+    {"type": "function", "function": {"name": "assembler_film", "description": "Assemble les clips MP4 du projet en un film.", "parameters": {"type": "object", "properties": {"nom_film": {"type": "string"}}, "required": ["nom_film"]}}},
+    {"type": "function", "function": {"name": "generer_voix_off", "description": "Genere un fichier audio MP3 de voix off en francais.", "parameters": {"type": "object", "properties": {"texte_francais": {"type": "string"}, "nom_fichier": {"type": "string"}, "emotion": {"type": "string", "enum": ["neutre", "epique", "colere", "joie", "rire", "pleurs", "amour", "chuchotement"]}}, "required": ["texte_francais", "nom_fichier"]}}},
+    {"type": "function", "function": {"name": "generer_dialogue_personnages", "description": "Genere une conversation audio MP3 multi-personnages.", "parameters": {"type": "object", "properties": {"nom_fichier": {"type": "string"}, "repliques": {"type": "array", "items": {"type": "object", "properties": {"personnage": {"type": "string"}, "voix": {"type": "string"}, "emotion": {"type": "string"}, "texte": {"type": "string"}}, "required": ["personnage", "voix", "texte"]}}}, "required": ["nom_fichier", "repliques"]}}},
+    {"type": "function", "function": {"name": "mixer_audio_sur_video", "description": "Mixe un fichier audio sur une video MP4.", "parameters": {"type": "object", "properties": {"nom_video": {"type": "string"}, "nom_audio": {"type": "string"}}, "required": ["nom_video", "nom_audio"]}}}
+]
+
 def _appeler_openai_compat(url, modele, cle, msgs):
     headers = {"Authorization": f"Bearer {cle.strip()}", "Content-Type": "application/json", "User-Agent": "Mozilla/5.0"}
     for avec_outils in (True, False):
