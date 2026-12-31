@@ -35,9 +35,9 @@
   .gallery img, .gallery video { width:100%; border-radius:8px; display:block; background:#000; }
   .gallery audio { width:100%; margin-top:4px; }
   #dropzone { border:1px dashed var(--gold); border-radius:10px; padding:14px; text-align:center; font-size:12px; color:var(--muted); cursor:pointer; }
-  #bar { padding:14px 20px; background:var(--panel); border-top:1px solid var(--border); }
-  #form { max-width:960px; margin:0 auto; display:flex; gap:10px; }
-  #input { flex:1; padding:13px 18px; border-radius:22px; border:1px solid var(--border); background:var(--bg); color:var(--text); font-size:15px; outline:none; }
+  #bar { padding:16px 24px; background:var(--panel); border-top:1px solid var(--border); }
+  #form { max-width:1050px; margin:0 auto; display:flex; gap:10px; align-items:flex-end; }
+  #input { flex:1; min-height:74px; max-height:240px; padding:14px 18px; border-radius:16px; border:1px solid var(--border); background:var(--bg); color:var(--text); font-size:15px; line-height:1.5; outline:none; resize:vertical; font-family:inherit; }
   #input:focus { border-color:var(--gold); }
   #modal { display:none; position:fixed; inset:0; background:rgba(0,0,0,.78); align-items:center; justify-content:center; z-index:50; }
   #modalCard { background:var(--panel); border:1px solid var(--gold); border-radius:16px; width:92%; max-width:620px; max-height:82vh; display:flex; flex-direction:column; padding:20px; }
@@ -130,9 +130,12 @@
 <div id="bar">
   <form id="form">
     <input type="file" id="fileInput" accept="image/*,video/*,audio/*,.txt,.md,.srt" hidden />
-    <button type="button" id="uploadBtn" class="btn">📎 Importer</button>
-    <input id="input" type="text" placeholder="Décris ta scène, demande une image, une vidéo ou une voix off..." autocomplete="off" required />
-    <button id="sendBtn" type="submit" class="btn btn-gold">Envoyer</button>
+    <button type="button" id="uploadBtn" class="btn" style="padding:12px 15px;">📎 Importer</button>
+    <textarea id="input" rows="3" placeholder="Écris ou colle ton scénario complet ici... (Entrée pour envoyer, Maj+Entrée pour aller à la ligne)" required></textarea>
+    <div style="display:flex;flex-direction:column;gap:6px;">
+      <button id="sendBtn" type="submit" class="btn btn-gold" style="padding:12px 22px;">🚀 Envoyer</button>
+      <button type="button" id="clearPromptBtn" class="btn" style="padding:6px 12px;font-size:12px;">✕ Effacer</button>
+    </div>
   </form>
 </div>
 <div id="modal">
@@ -293,11 +296,27 @@ document.getElementById("dropzone").ondragover=(e)=>e.preventDefault();
 document.getElementById("dropzone").ondrop=(e)=>{ e.preventDefault(); uploadFile(e.dataTransfer.files[0]); };
 fileInput.onchange=()=>{ uploadFile(fileInput.files[0]); fileInput.value=""; };
 
+
+input.addEventListener("input", () => {
+  input.style.height = "auto";
+  input.style.height = Math.min(input.scrollHeight, 240) + "px";
+});
+input.addEventListener("keydown", (e) => {
+  if (e.key === "Enter" && !e.shiftKey) {
+    e.preventDefault();
+    form.requestSubmit();
+  }
+});
+document.getElementById("clearPromptBtn").onclick = () => {
+  input.value = "";
+  input.style.height = "74px";
+  input.focus();
+};
 form.onsubmit=async(e)=>{
   e.preventDefault(); const t=input.value.trim(); if(!t) return;
   const st=document.getElementById("styleSelect").value, rt=document.getElementById("ratioSelect").value;
   const fullMsg = st ? `${t} (Style: ${st}, Format: ${rt})` : `${t} (Format: ${rt})`;
-  addMsg(t,"user"); input.value=""; sendBtn.disabled=true;
+  addMsg(t,"user"); input.value=""; input.style.height="74px"; sendBtn.disabled=true;
   const l=addMsg("⏳ Réflexion et création en cours...","bot");
   try{
     const r=await fetch("/api/chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({message:fullMsg,fournisseur:activeProv,cle_api:savedKeys[activeProv]||"",cles:savedKeys})});
