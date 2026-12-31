@@ -4,7 +4,7 @@ import imageio_ffmpeg
 from ddgs import DDGS
 from cles_cf import CF_ACCOUNT_ID, CF_API_TOKEN
 from video_engine import produire_video_intelligente
-from audio_engine import generer_voix_off, mixer_audio_sur_video, definir_voix
+from audio_engine import generer_voix_off, mixer_audio_sur_video, definir_voix, generer_dialogue_personnages
 from project_manager import get_dossier_actif, get_projet_actif, set_projet_actif, lister_projets, renommer_projet_actif, lister_medias_projet
 
 CF_DOMAIN = "api.cloudflare." + "com"
@@ -95,7 +95,8 @@ TOOLS = [
     {"type": "function", "function": {"name": "creer_clip_video", "description": "Anime une image en clip video MP4.", "parameters": {"type": "object", "properties": {"nom_image_source": {"type": "string"}, "duree_secondes": {"type": "integer"}, "mouvement": {"type": "string"}}, "required": ["nom_image_source"]}}},
     {"type": "function", "function": {"name": "assembler_film", "description": "Assemble les clips MP4 du projet en un film.", "parameters": {"type": "object", "properties": {"nom_film": {"type": "string"}}, "required": ["nom_film"]}}},
     {"type": "function", "function": {"name": "generer_voix_off", "description": "Genere un fichier audio MP3 de voix off en francais.", "parameters": {"type": "object", "properties": {"texte_francais": {"type": "string"}, "nom_fichier": {"type": "string"}}, "required": ["texte_francais", "nom_fichier"]}}},
-    {"type": "function", "function": {"name": "mixer_audio_sur_video", "description": "Mixe un fichier audio sur une video MP4.", "parameters": {"type": "object", "properties": {"nom_video": {"type": "string"}, "nom_audio": {"type": "string"}}, "required": ["nom_video", "nom_audio"]}}}
+    {"type": "function", "function": {"name": "mixer_audio_sur_video", "description": "Mixe un fichier audio sur une video MP4.", "parameters": {"type": "object", "properties": {"nom_video": {"type": "string"}, "nom_audio": {"type": "string"}}, "required": ["nom_video", "nom_audio"]}}},
+    {"type": "function", "function": {"name": "generer_dialogue_personnages", "description": "Genere une conversation audio MP3 ou plusieurs personnages echangent avec des voix differentes (henri, denise, remy, vivienne, antoine, sylvie).", "parameters": {"type": "object", "properties": {"nom_fichier": {"type": "string"}, "repliques": {"type": "array", "items": {"type": "object", "properties": {"personnage": {"type": "string"}, "voix": {"type": "string", "enum": ["henri", "denise", "remy", "vivienne", "antoine", "sylvie"]}, "texte": {"type": "string"}}, "required": ["personnage", "voix", "texte"]}}}, "required": ["nom_fichier", "repliques"]}}}
 ]
 
 def appeler_cf(msgs):
@@ -245,6 +246,8 @@ class StudioHandler(BaseHTTPRequestHandler):
                                 out = generer_voix_off(a.get("texte_francais", ""), a.get("nom_fichier", "voix_off"), medias)
                             elif n == "mixer_audio_sur_video":
                                 out = mixer_audio_sur_video(a.get("nom_video", ""), a.get("nom_audio", ""), medias)
+                            elif n == "generer_dialogue_personnages":
+                                out = generer_dialogue_personnages(a.get("repliques", []), a.get("nom_fichier", "scene"), medias)
                             else:
                                 out = f"Outil inconnu : {n}"
                             messages_historique.append({"role": "tool", "tool_call_id": fc["id"], "content": out})
