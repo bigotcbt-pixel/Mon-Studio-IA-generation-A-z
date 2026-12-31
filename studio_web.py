@@ -29,120 +29,52 @@ def creer_system_prompt():
     )
 
 messages_historique = [{"role": "system", "content": creer_system_prompt()}]
-FORCER_AGNES_KEY = ""
+TOUTES_LES_CLES = {}
+FOURNISSEUR_ACTIF = "cloudflare"
 
-def rechercher_sur_web(requete):
-    try:
-        return json.dumps(DDGS().text(requete, max_results=5), ensure_ascii=False)
-    except Exception as e:
-        return f"Erreur : {e}"
+ENDPOINTS_OPENAI = {
+    "agnes": ("https://apihub.agnes-ai." + "com/v1/chat/completions", "agnes-3.0-flash"),
+    "groq": ("https://api.groq." + "com/openai/v1/chat/completions", "llama-3.3-70b-versatile"),
+    "openrouter": ("https://openrouter." + "ai/api/v1/chat/completions", "meta-llama/llama-3.3-70b-instruct:free"),
+    "deepseek": ("https://api.deepseek." + "com/chat/completions", "deepseek-chat"),
+    "google": ("https://generativelanguage.googleapis." + "com/v1beta/openai/chat/completions", "gemini-2.5-flash"),
+}
 
-def generer_image(prompt_anglais, nom_fichier, medias_crees):
-    dossier = get_dossier_actif()
-    try:
-        nom = re.sub(r"[^a-zA-Z0-9_-]", "_", nom_fichier)
-        if not nom.endswith(".jpg"):
-            nom += f"_{int(time.time())}.jpg"
-        chemin = os.path.join(dossier, nom)
-        req = urllib.request.Request(f"{CF_BASE}/{MODELE_IMAGE}", data=json.dumps({"prompt": prompt_anglais, "steps": 4}).encode(), headers=HEADERS)
-        with urllib.request.urlopen(req, context=ctx, timeout=45) as resp:
-            img_b64 = json.loads(resp.read().decode())["result"]["image"]
-            with open(chemin, "wb") as f:
-                f.write(base64.b64decode(img_b64))
-        medias_crees.append({"type": "image", "url": f"/media/{nom}", "nom": nom})
-        return f"Succes : image enregistree sous '{nom}'"
-    except Exception as e:
-        return f"Erreur image : {e}"
-
-def creer_clip_video(nom_image_source, duree_secondes, mouvement, medias_crees):
-    dossier = get_dossier_actif()
-    try:
-        nom_img = os.path.basename(nom_image_source)
-        chemin_img = os.path.join(dossier, nom_img)
-        if not os.path.exists(chemin_img):
-            return f"Erreur : '{nom_img}' introuvable."
-        nom_vid = nom_img.rsplit(".", 1)[0] + ".mp4"
-        chemin_vid = os.path.join(dossier, nom_vid)
-        statut = produire_video_intelligente(chemin_img, chemin_vid, mouvement)
-        medias_crees.append({"type": "video", "url": f"/media/{nom_vid}", "nom": nom_vid})
-        return f"{statut} : '{nom_vid}'"
-    except Exception as e:
-        return f"Erreur video : {e}"
-
-def assembler_film(nom_film, medias_crees):
-    dossier = get_dossier_actif()
-    try:
-        clips = sorted([f for f in os.listdir(dossier) if f.endswith(".mp4") and not f.startswith("film_")], key=lambda x: os.path.getmtime(os.path.join(dossier, x)))
-        if len(clips) < 2:
-            return f"Erreur : il faut au moins 2 clips MP4 (trouve : {len(clips)})."
-        nom_propre = "film_" + re.sub(r"[^a-zA-Z0-9_-]", "_", nom_film)
-        if not nom_propre.endswith(".mp4"):
-            nom_propre += f"_{int(time.time())}.mp4"
-        chemin_film = os.path.join(dossier, nom_propre)
-        liste_txt = os.path.join(dossier, "liste_montage.txt")
-        with open(liste_txt, "w") as lf:
-            for c in clips:
-                lf.write(f"file '{os.path.join(dossier, c)}'\n")
-        ffmpeg_bin = imageio_ffmpeg.get_ffmpeg_exe()
-        subprocess.run([ffmpeg_bin, "-y", "-f", "concat", "-safe", "0", "-i", liste_txt, "-c:v", "libx264", "-pix_fmt", "yuv420p", chemin_film], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=True)
-        medias_crees.append({"type": "video", "url": f"/media/{nom_propre}", "nom": nom_propre})
-        return f"Succes : {len(clips)} clips assembles dans '{nom_propre}'"
-    except Exception as e:
-        return f"Erreur montage : {e}"
-
-TOOLS = [
-    {"type": "function", "function": {"name": "rechercher_sur_web", "description": "Recherche sur Internet.", "parameters": {"type": "object", "properties": {"requete": {"type": "string"}}, "required": ["requete"]}}},
-    {"type": "function", "function": {"name": "generer_image", "description": "Genere une image cinema.", "parameters": {"type": "object", "properties": {"prompt_anglais": {"type": "string"}, "nom_fichier": {"type": "string"}}, "required": ["prompt_anglais", "nom_fichier"]}}},
-    {"type": "function", "function": {"name": "creer_clip_video", "description": "Anime une image en clip video MP4.", "parameters": {"type": "object", "properties": {"nom_image_source": {"type": "string"}, "duree_secondes": {"type": "integer"}, "mouvement": {"type": "string"}}, "required": ["nom_image_source"]}}},
-    {"type": "function", "function": {"name": "assembler_film", "description": "Assemble les clips MP4 du projet en un film.", "parameters": {"type": "object", "properties": {"nom_film": {"type": "string"}}, "required": ["nom_film"]}}},
-    {"type": "function", "function": {"name": "generer_voix_off", "description": "Genere un fichier audio MP3 de voix off en francais.", "parameters": {"type": "object", "properties": {"texte_francais": {"type": "string"}, "nom_fichier": {"type": "string"}, "emotion": {"type": "string", "enum": ["neutre", "epique", "colere", "joie", "rire", "pleurs", "amour", "chuchotement"]}}, "required": ["texte_francais", "nom_fichier"]}}},
-    {"type": "function", "function": {"name": "mixer_audio_sur_video", "description": "Mixe un fichier audio sur une video MP4.", "parameters": {"type": "object", "properties": {"nom_video": {"type": "string"}, "nom_audio": {"type": "string"}}, "required": ["nom_video", "nom_audio"]}}},
-    {"type": "function", "function": {"name": "generer_dialogue_personnages", "description": "Genere une conversation audio MP3 ou plusieurs personnages echangent avec des voix differentes (henri, denise, remy, vivienne, antoine, sylvie).", "parameters": {"type": "object", "properties": {"nom_fichier": {"type": "string"}, "repliques": {"type": "array", "items": {"type": "object", "properties": {"personnage": {"type": "string"}, "voix": {"type": "string"}, "emotion": {"type": "string", "enum": ["neutre", "epique", "colere", "joie", "rire", "pleurs", "amour", "chuchotement"]}, "texte": {"type": "string"}}, "required": ["personnage", "voix", "texte"]}}}, "required": ["nom_fichier", "repliques"]}}}
-]
+def _appeler_openai_compat(url, modele, cle, msgs):
+    headers = {"Authorization": f"Bearer {cle.strip()}", "Content-Type": "application/json", "User-Agent": "Mozilla/5.0"}
+    payload = json.dumps({"model": modele, "messages": msgs, "tools": TOOLS}).encode("utf-8")
+    req = urllib.request.Request(url, data=payload, headers=headers)
+    with urllib.request.urlopen(req, context=ctx, timeout=45) as resp:
+        data = json.loads(resp.read().decode("utf-8"))
+        msg = data["choices"][0]["message"]
+        return {"success": True, "result": {"response": msg.get("content") or "", "tool_calls": msg.get("tool_calls") or []}}
 
 def appeler_cf(msgs):
-    cle_ag = FORCER_AGNES_KEY or (AGNES_KEY if "AGNES_KEY" in globals() else "")
-    if FORCER_AGNES_KEY:
-        agnes_domain = "apihub.agnes-ai." + "com"
-        req_ag = urllib.request.Request(
-            f"https://{agnes_domain}/v1/chat/completions",
-            data=json.dumps({"model": "agnes-3.0-flash", "messages": msgs, "tools": TOOLS}).encode("utf-8"),
-            headers={"Authorization": f"Bearer {FORCER_AGNES_KEY.strip()}", "Content-Type": "application/json", "User-Agent": "Mozilla/5.0"}
-        )
-        with urllib.request.urlopen(req_ag, context=ctx, timeout=45) as resp_ag:
-            msg_ag = json.loads(resp_ag.read().decode("utf-8"))["choices"][0]["message"]
-            return {"success": True, "result": {"response": msg_ag.get("content") or "", "tool_calls": msg_ag.get("tool_calls") or []}}
+    if FOURNISSEUR_ACTIF in ENDPOINTS_OPENAI and TOUTES_LES_CLES.get(FOURNISSEUR_ACTIF):
+        url, mod = ENDPOINTS_OPENAI[FOURNISSEUR_ACTIF]
+        try:
+            return _appeler_openai_compat(url, mod, TOUTES_LES_CLES[FOURNISSEUR_ACTIF], msgs)
+        except Exception as e:
+            print(f"⚠️ Relais depuis {FOURNISSEUR_ACTIF} ({e})...")
+
     try:
         req = urllib.request.Request(f"{CF_BASE}/{MODELE_TEXTE}", data=json.dumps({"messages": msgs, "tools": TOOLS}).encode(), headers=HEADERS)
         with urllib.request.urlopen(req, context=ctx, timeout=45) as resp:
             return json.loads(resp.read().decode())
-    except urllib.error.HTTPError as e:
-        if e.code == 429 and AGNES_KEY:
-            print("🔄 Quota Cloudflare atteint (429) -> Bascule automatique sur Agnes AI (agnes-3.0-flash)...")
-            agnes_domain = "apihub.agnes-ai." + "com"
-            agnes_url = f"https://{agnes_domain}/v1/chat/completions"
-            headers_agnes = {
-                "Authorization": f"Bearer {AGNES_KEY.strip()}",
-                "Content-Type": "application/json",
-                "User-Agent": "Mozilla/5.0"
-            }
-            payload_agnes = json.dumps({
-                "model": "agnes-3.0-flash",
-                "messages": msgs,
-                "tools": TOOLS
-            }).encode("utf-8")
-            req_ag = urllib.request.Request(agnes_url, data=payload_agnes, headers=headers_agnes)
-            with urllib.request.urlopen(req_ag, context=ctx, timeout=45) as resp_ag:
-                data_ag = json.loads(resp_ag.read().decode("utf-8"))
-                msg_ag = data_ag["choices"][0]["message"]
-                return {
-                    "success": True,
-                    "result": {
-                        "response": msg_ag.get("content") or "",
-                        "tool_calls": msg_ag.get("tool_calls") or []
-                    }
-                }
-        raise
+    except Exception as e:
+        print(f"⚠️ Cloudflare indisponible ({e}), bascule sur vos autres clés...")
+
+    ordre_secours = ["groq", "google", "agnes", "openrouter", "deepseek"]
+    for prov in ordre_secours:
+        cle = TOUTES_LES_CLES.get(prov) or (AGNES_KEY if prov == "agnes" and "AGNES_KEY" in globals() else "")
+        if cle and prov in ENDPOINTS_OPENAI:
+            url, mod = ENDPOINTS_OPENAI[prov]
+            try:
+                print(f"🔄 Utilisation automatique de votre clé : {prov}")
+                return _appeler_openai_compat(url, mod, cle, msgs)
+            except Exception as err:
+                print(f"⚠️ {prov} a échoué ({err})")
+    raise RuntimeError("Aucun fournisseur n a pu répondre. Vérifiez vos clés API.")
 
 class StudioHandler(BaseHTTPRequestHandler):
     def log_message(self, *args):
