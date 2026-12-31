@@ -97,6 +97,62 @@ def appeler_cf(msgs):
                 print(f"⚠️ {prov} a échoué ({err})")
     raise RuntimeError("Aucun fournisseur n a pu répondre. Vérifiez vos clés API.")
 
+
+def rechercher_sur_web(requete):
+    try:
+        return json.dumps(DDGS().text(requete, max_results=5), ensure_ascii=False)
+    except Exception as e:
+        return f"Erreur : {e}"
+
+def generer_image(prompt_anglais, nom_fichier, medias_crees):
+    dossier = get_dossier_actif()
+    try:
+        nom = re.sub(r"[^a-zA-Z0-9_-]", "_", nom_fichier)
+        if not nom.endswith(".jpg"):
+            nom += f"_{int(time.time())}.jpg"
+        chemin = os.path.join(dossier, nom)
+        statut = produire_image_intelligente(prompt_anglais, chemin, TOUTES_LES_CLES)
+        medias_crees.append({"type": "image", "url": f"/media/{nom}", "nom": nom})
+        return f"{statut} : image enregistree sous '{nom}'"
+    except Exception as e:
+        return f"Erreur image : {e}"
+
+def creer_clip_video(nom_image_source, duree_secondes, mouvement, medias_crees):
+    dossier = get_dossier_actif()
+    try:
+        nom_img = os.path.basename(nom_image_source)
+        chemin_img = os.path.join(dossier, nom_img)
+        if not os.path.exists(chemin_img):
+            return f"Erreur : '{nom_img}' introuvable."
+        nom_vid = nom_img.rsplit(".", 1)[0] + ".mp4"
+        chemin_vid = os.path.join(dossier, nom_vid)
+        statut = produire_video_intelligente(chemin_img, chemin_vid, mouvement)
+        medias_crees.append({"type": "video", "url": f"/media/{nom_vid}", "nom": nom_vid})
+        return f"{statut} : '{nom_vid}'"
+    except Exception as e:
+        return f"Erreur video : {e}"
+
+def assembler_film(nom_film, medias_crees):
+    dossier = get_dossier_actif()
+    try:
+        clips = sorted([f for f in os.listdir(dossier) if f.endswith(".mp4") and not f.startswith("film_")], key=lambda x: os.path.getmtime(os.path.join(dossier, x)))
+        if len(clips) < 2:
+            return f"Erreur : il faut au moins 2 clips MP4 (trouve : {len(clips)})."
+        nom_propre = "film_" + re.sub(r"[^a-zA-Z0-9_-]", "_", nom_film)
+        if not nom_propre.endswith(".mp4"):
+            nom_propre += f"_{int(time.time())}.mp4"
+        chemin_film = os.path.join(dossier, nom_propre)
+        liste_txt = os.path.join(dossier, "liste_montage.txt")
+        with open(liste_txt, "w") as lf:
+            for c in clips:
+                lf.write(f"file '{os.path.join(dossier, c)}'\n")
+        ffmpeg_bin = imageio_ffmpeg.get_ffmpeg_exe()
+        subprocess.run([ffmpeg_bin, "-y", "-f", "concat", "-safe", "0", "-i", liste_txt, "-c:v", "libx264", "-pix_fmt", "yuv420p", chemin_film], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=True)
+        medias_crees.append({"type": "video", "url": f"/media/{nom_propre}", "nom": nom_propre})
+        return f"Succes : {len(clips)} clips assembles dans '{nom_propre}'"
+    except Exception as e:
+        return f"Erreur montage : {e}"
+
 class StudioHandler(BaseHTTPRequestHandler):
     def log_message(self, *args):
         pass
