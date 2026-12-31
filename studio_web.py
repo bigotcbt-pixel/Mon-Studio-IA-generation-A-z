@@ -337,6 +337,11 @@ class StudioHandler(BaseHTTPRequestHandler):
                             messages_historique.append({"role": "tool", "tool_call_id": fc["id"], "content": out})
                     else:
                         reply = res.get("response", "")
+                        # Filet de sécurité : si l utilisateur a demandé une image mais que le LLM a juste répondu en texte
+                        msg_low = body["message"].lower()
+                        if not medias and any(m in msg_low for m in ["génère une image", "genere une image", "génère un portrait", "genere un portrait", "crée une image", "cree une image"]):
+                            out = generer_image(body["message"], "scene_ia", medias)
+                            reply = f"{out}\n\n{reply}"
                         messages_historique.append({"role": "assistant", "content": reply})
                         break
             except urllib.error.HTTPError as e:
