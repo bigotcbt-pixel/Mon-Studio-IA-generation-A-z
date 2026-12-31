@@ -52,12 +52,34 @@
   </div>
   <div class="row">
     <select id="voiceSelect">
-      <option value="henri">🎙️ Henri (Homme - Grave)</option>
-      <option value="denise">🎙️ Denise (Femme - Claire)</option>
-      <option value="remy">🎙️ Rémy (Homme - Moderne)</option>
-      <option value="vivienne">🎙️ Vivienne (Femme - Douce)</option>
-      <option value="antoine">🎙️ Antoine (Québec - Posé)</option>
-      <option value="sylvie">🎙️ Sylvie (Québec - Naturelle)</option>
+      <option value="henri">🎙️ Henri (Homme Grave)</option>
+      <option value="denise">🎙️ Denise (Femme Claire)</option>
+      <option value="remy">🎙️ Rémy (Homme Moderne)</option>
+      <option value="vivienne">🎙️ Vivienne (Femme Douce)</option>
+      <option value="alain">🎙️ Alain (Homme Posé)</option>
+      <option value="celeste">🎙️ Céleste (Femme Jeune)</option>
+      <option value="claude">🎙️ Claude (Narrateur)</option>
+      <option value="coralie">🎙️ Coralie (Expressive)</option>
+      <option value="eloise">🎙️ Éloïse (Voix Jeune)</option>
+      <option value="jerome">🎙️ Jérôme (Énergique)</option>
+      <option value="josephine">🎙️ Joséphine (Chaleureuse)</option>
+      <option value="maurice">🎙️ Maurice (Mature)</option>
+      <option value="yves">🎙️ Yves (Dramatique)</option>
+      <option value="yvette">🎙️ Yvette (Mature)</option>
+      <option value="antoine">🎙️ Antoine (Québec)</option>
+      <option value="sylvie">🎙️ Sylvie (Québec)</option>
+      <option value="charline">🎙️ Charline (Belgique)</option>
+      <option value="ariane">🎙️ Ariane (Suisse)</option>
+    </select>
+    <select id="emotionSelect" title="Intonation de la voix">
+      <option value="neutre">🎭 Ton : Neutre</option>
+      <option value="epique">🎬 Épique / Cinéma</option>
+      <option value="colere">😡 Colère</option>
+      <option value="joie">😄 Joie</option>
+      <option value="rire">😂 Rire</option>
+      <option value="pleurs">😢 Pleurs / Tristesse</option>
+      <option value="amour">❤️ Amour / Tendresse</option>
+      <option value="chuchotement">🤫 Chuchotement</option>
     </select>
     <button id="keysBtn" type="button" class="btn">🔑 Clés API (<span id="keyCount">0</span>)</button>
   </div>
@@ -184,6 +206,7 @@ projectSelect.onchange=async()=>{ const r=await fetch("/api/projects/select",{me
 document.getElementById("newBtn").onclick=async()=>{ const nom=prompt("Nom du nouveau dossier (vide = auto) :",""); if(nom===null) return; const r=await fetch("/api/projects/create",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({nom})}); const d=await r.json(); majProjet(d,`✨ Nouveau dossier "${d.actif}" créé !`); };
 document.getElementById("renameBtn").onclick=async()=>{ const act=projectSelect.value, n=prompt("Nouveau nom :",act); if(!n||n.trim()===act) return; const r=await fetch("/api/projects/rename",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({nouveau_nom:n})}); const d=await r.json(); majProjet(d,`✏️ Renommé en "${d.actif}".`); };
 document.getElementById("voiceSelect").onchange=async(e)=>{ await fetch("/api/voice",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({genre:e.target.value})}); };
+document.getElementById("emotionSelect").onchange=async(e)=>{ await fetch("/api/emotion",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({emotion:e.target.value})}); };
 
 async function uploadFile(f){
   if(!f) return; const l=addMsg(`⏳ Importation de "${f.name}"...`,"user"); const rd=new FileReader();
