@@ -100,6 +100,12 @@
     </div>
     <div class="box">
       <h3>Contrôles rapides</h3>
+      <select id="imgEngineSelect" style="width:100%;margin-bottom:8px;" title="Moteur de génération d image">
+        <option value="auto">🖼️ Image : Auto (CF → HF)</option>
+        <option value="hf_schnell">⚡ HF : FLUX.1 Schnell</option>
+        <option value="hf_dev">🎬 HF : FLUX.1 Dev (Cinéma)</option>
+        <option value="hf_sdxl">🖌️ HF : Stable Diffusion XL</option>
+      </select>
       <select id="styleSelect" style="width:100%;margin-bottom:8px;">
         <option value="">Style : Automatique</option>
         <option value="Cinematic 35mm film, dramatic lighting">Cinéma 35mm</option>
@@ -272,6 +278,7 @@ projectSelect.onchange=async()=>{ const r=await fetch("/api/projects/select",{me
 document.getElementById("newBtn").onclick=async()=>{ const nom=prompt("Nom du nouveau dossier (vide = auto) :",""); if(nom===null) return; const r=await fetch("/api/projects/create",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({nom})}); const d=await r.json(); majProjet(d,`✨ Nouveau dossier "${d.actif}" créé !`); };
 document.getElementById("renameBtn").onclick=async()=>{ const act=projectSelect.value, n=prompt("Nouveau nom :",act); if(!n||n.trim()===act) return; const r=await fetch("/api/projects/rename",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({nouveau_nom:n})}); const d=await r.json(); majProjet(d,`✏️ Renommé en "${d.actif}".`); };
 document.getElementById("voiceSelect").onchange=async(e)=>{ await fetch("/api/voice",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({genre:e.target.value})}); };
+document.getElementById("imgEngineSelect").onchange=async(e)=>{ await fetch("/api/img_engine",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({moteur:e.target.value})}); };
 document.getElementById("emotionSelect").onchange=async(e)=>{ await fetch("/api/emotion",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({emotion:e.target.value})}); };
 
 async function uploadFile(f){

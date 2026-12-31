@@ -1,4 +1,4 @@
-from image_engine import produire_image_intelligente
+from image_engine import produire_image_intelligente, definir_moteur_image
 import base64, json, os, re, ssl, subprocess, time, traceback, urllib.error, urllib.request, webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import imageio_ffmpeg
@@ -178,6 +178,10 @@ class StudioHandler(BaseHTTPRequestHandler):
 
         if self.path == "/api/emotion":
             self._repondre_json({"emotion": definir_emotion(body.get("emotion", "neutre"))})
+            return
+
+        if self.path == "/api/img_engine":
+            self._repondre_json({"moteur": definir_moteur_image(body.get("moteur", "auto"))})
             return
 
         if self.path == "/api/upload":
