@@ -1,3 +1,4 @@
+from image_engine import produire_image_intelligente
 import base64, json, os, re, ssl, subprocess, time, traceback, urllib.error, urllib.request, webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import imageio_ffmpeg
