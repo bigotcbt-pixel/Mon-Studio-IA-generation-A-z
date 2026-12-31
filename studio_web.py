@@ -206,8 +206,6 @@ class StudioHandler(BaseHTTPRequestHandler):
                 texte_lu = contenu_bytes.decode("utf-8", errors="ignore")[:6000]
                 note = f"Document '{nom_orig}' lu ({len(texte_lu)} caracteres)."
                 messages_historique.append({"role": "user", "content": f"Contenu du fichier '{nom_orig}' :\n{texte_lu}"})
-            fournisseur_actif = body.get("fournisseur", "").lower()
-                cle_browser = (body.get("cle_api") or body.get("api_key") or "").strip()
                 messages_historique[0] = {"role": "system", "content": creer_system_prompt()}
             self._repondre_json({"filename": nom_orig, "media": media_obj, "bot_note": note})
             return
@@ -215,8 +213,6 @@ class StudioHandler(BaseHTTPRequestHandler):
         if self.path == "/api/chat":
             medias, reply = [], ""
             try:
-                fournisseur_actif = body.get("fournisseur", "").lower()
-                cle_browser = (body.get("cle_api") or body.get("api_key") or "").strip()
                 messages_historique[0] = {"role": "system", "content": creer_system_prompt()}
                 messages_historique.append({"role": "user", "content": body["message"]})
                 for _ in range(12):
