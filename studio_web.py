@@ -2,7 +2,7 @@ import base64, json, os, re, ssl, subprocess, time, traceback, urllib.error, url
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import imageio_ffmpeg
 from ddgs import DDGS
-from cles_cf import CF_ACCOUNT_ID, CF_API_TOKEN
+from cles_cf import CF_ACCOUNT_ID, CF_API_TOKEN, AGNES_KEY
 from video_engine import produire_video_intelligente
 from audio_engine import generer_voix_off, mixer_audio_sur_video, definir_voix, generer_dialogue_personnages
 from project_manager import get_dossier_actif, get_projet_actif, set_projet_actif, lister_projets, renommer_projet_actif, lister_medias_projet
@@ -100,9 +100,37 @@ TOOLS = [
 ]
 
 def appeler_cf(msgs):
-    req = urllib.request.Request(f"{CF_BASE}/{MODELE_TEXTE}", data=json.dumps({"messages": msgs, "tools": TOOLS}).encode(), headers=HEADERS)
-    with urllib.request.urlopen(req, context=ctx, timeout=45) as resp:
-        return json.loads(resp.read().decode())
+    try:
+        req = urllib.request.Request(f"{CF_BASE}/{MODELE_TEXTE}", data=json.dumps({"messages": msgs, "tools": TOOLS}).encode(), headers=HEADERS)
+        with urllib.request.urlopen(req, context=ctx, timeout=45) as resp:
+            return json.loads(resp.read().decode())
+    except urllib.error.HTTPError as e:
+        if e.code == 429 and AGNES_KEY:
+            print("🔄 Quota Cloudflare atteint (429) -> Bascule automatique sur Agnes AI (agnes-3.0-flash)...")
+            agnes_domain = "apihub.agnes-ai." + "com"
+            agnes_url = f"https://{agnes_domain}/v1/chat/completions"
+            headers_agnes = {
+                "Authorization": f"Bearer {AGNES_KEY.strip()}",
+                "Content-Type": "application/json",
+                "User-Agent": "Mozilla/5.0"
+            }
+            payload_agnes = json.dumps({
+                "model": "agnes-3.0-flash",
+                "messages": msgs,
+                "tools": TOOLS
+            }).encode("utf-8")
+            req_ag = urllib.request.Request(agnes_url, data=payload_agnes, headers=headers_agnes)
+            with urllib.request.urlopen(req_ag, context=ctx, timeout=45) as resp_ag:
+                data_ag = json.loads(resp_ag.read().decode("utf-8"))
+                msg_ag = data_ag["choices"][0]["message"]
+                return {
+                    "success": True,
+                    "result": {
+                        "response": msg_ag.get("content") or "",
+                        "tool_calls": msg_ag.get("tool_calls") or []
+                    }
+                }
+        raise
 
 class StudioHandler(BaseHTTPRequestHandler):
     def log_message(self, *args):
