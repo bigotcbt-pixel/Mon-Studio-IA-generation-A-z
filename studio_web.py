@@ -43,12 +43,22 @@ ENDPOINTS_OPENAI = {
 
 def _appeler_openai_compat(url, modele, cle, msgs):
     headers = {"Authorization": f"Bearer {cle.strip()}", "Content-Type": "application/json", "User-Agent": "Mozilla/5.0"}
-    payload = json.dumps({"model": modele, "messages": msgs, "tools": TOOLS}).encode("utf-8")
-    req = urllib.request.Request(url, data=payload, headers=headers)
-    with urllib.request.urlopen(req, context=ctx, timeout=45) as resp:
-        data = json.loads(resp.read().decode("utf-8"))
-        msg = data["choices"][0]["message"]
-        return {"success": True, "result": {"response": msg.get("content") or "", "tool_calls": msg.get("tool_calls") or []}}
+    for avec_outils in (True, False):
+        corps = {"model": modele, "messages": msgs}
+        if avec_outils:
+            corps["tools"] = TOOLS
+        req = urllib.request.Request(url, data=json.dumps(corps).encode("utf-8"), headers=headers)
+        try:
+            with urllib.request.urlopen(req, context=ctx, timeout=45) as resp:
+                data = json.loads(resp.read().decode("utf-8"))
+                msg = data["choices"][0]["message"]
+                return {"success": True, "result": {"response": msg.get("content") or "", "tool_calls": msg.get("tool_calls") or []}}
+        except urllib.error.HTTPError as e:
+            detail = e.read().decode("utf-8", errors="ignore")
+            print(f"⚠️ Détail HTTP {e.code} sur {url} (tools={avec_outils}) : {detail[:250]}")
+            if not avec_outils:
+                raise
+    raise RuntimeError("Échec appel fournisseur")
 
 def appeler_cf(msgs):
     if FOURNISSEUR_ACTIF in ENDPOINTS_OPENAI and TOUTES_LES_CLES.get(FOURNISSEUR_ACTIF):
@@ -211,6 +221,11 @@ class StudioHandler(BaseHTTPRequestHandler):
             return
 
         if self.path == "/api/chat":
+            global TOUTES_LES_CLES, FOURNISSEUR_ACTIF
+            FOURNISSEUR_ACTIF = body.get("fournisseur", "cloudflare").lower()
+            TOUTES_LES_CLES = body.get("cles") or {}
+            if not TOUTES_LES_CLES.get("agnes") and "AGNES_KEY" in globals() and AGNES_KEY:
+                TOUTES_LES_CLES["agnes"] = AGNES_KEY
             global FORCER_AGNES_KEY
             fourn = body.get("fournisseur", "").lower()
             cle_nav = (body.get("cle_api") or "").strip()
