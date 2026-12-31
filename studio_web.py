@@ -212,6 +212,7 @@ class StudioHandler(BaseHTTPRequestHandler):
             self.send_error(404)
 
     def do_POST(self):
+        global IMAGE_REF_ACTIVE
         length = int(self.headers.get("Content-Length", 0))
         body = json.loads(self.rfile.read(length).decode()) if length else {}
 
@@ -235,8 +236,7 @@ class StudioHandler(BaseHTTPRequestHandler):
 
         if self.path == "/api/projects/create":
             nom_saisi = body.get("nom", "").strip() or f"Projet_{len(lister_projets()) + 1}_{int(time.time()) % 1000}"
-            global IMAGE_REF_ACTIVE
-            IMAGE_REF_ACTIVE = ""
+                        IMAGE_REF_ACTIVE = ""
             actif = set_projet_actif(nom_saisi)
             messages_historique[:] = [{"role": "system", "content": creer_system_prompt()}]
             self._repondre_json({"actif": actif, "projets": lister_projets(), "medias": lister_medias_projet()})
@@ -276,8 +276,7 @@ class StudioHandler(BaseHTTPRequestHandler):
             ext = nom_orig.lower()
             media_obj = None
             if ext.endswith((".jpg", ".jpeg", ".png", ".webp")):
-                global IMAGE_REF_ACTIVE
-                IMAGE_REF_ACTIVE = chemin
+                                IMAGE_REF_ACTIVE = chemin
                 media_obj = {"type": "image", "url": f"/media/{nom_orig}", "nom": nom_orig}
                 note = f"Photo '{nom_orig}' importee."
             elif ext.endswith((".mp4", ".mov", ".webm")):
