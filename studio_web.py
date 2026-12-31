@@ -31,6 +31,7 @@ def creer_system_prompt():
 
 messages_historique = [{"role": "system", "content": creer_system_prompt()}]
 TOUTES_LES_CLES = {}
+IMAGE_REF_ACTIVE = ""
 FOURNISSEUR_ACTIF = "cloudflare"
 
 ENDPOINTS_OPENAI = {
@@ -43,7 +44,7 @@ ENDPOINTS_OPENAI = {
 
 TOOLS = [
     {"type": "function", "function": {"name": "rechercher_sur_web", "description": "Recherche sur Internet.", "parameters": {"type": "object", "properties": {"requete": {"type": "string"}}, "required": ["requete"]}}},
-    {"type": "function", "function": {"name": "generer_image", "description": "Genere une image cinema.", "parameters": {"type": "object", "properties": {"prompt_anglais": {"type": "string"}, "nom_fichier": {"type": "string"}}, "required": ["prompt_anglais", "nom_fichier"]}}},
+    {"type": "function", "function": {"name": "generer_image", "description": "Genere une image cinema.", "parameters": {"type": "object", "properties": {"prompt_anglais": {"type": "string"}, "nom_fichier": {"type": "string"}, "image_reference": {"type": "string", "description": "Nom du fichier image de reference deja dans le dossier pour garder les memes personnages dans la suite."}}, "required": ["prompt_anglais", "nom_fichier"]}}},
     {"type": "function", "function": {"name": "creer_clip_video", "description": "Anime une image en clip video MP4.", "parameters": {"type": "object", "properties": {"nom_image_source": {"type": "string"}, "duree_secondes": {"type": "integer"}, "mouvement": {"type": "string"}}, "required": ["nom_image_source"]}}},
     {"type": "function", "function": {"name": "assembler_film", "description": "Assemble les clips MP4 du projet en un film.", "parameters": {"type": "object", "properties": {"nom_film": {"type": "string"}}, "required": ["nom_film"]}}},
     {"type": "function", "function": {"name": "generer_voix_off", "description": "Genere un fichier audio MP3 de voix off en francais.", "parameters": {"type": "object", "properties": {"texte_francais": {"type": "string"}, "nom_fichier": {"type": "string"}, "emotion": {"type": "string", "enum": ["neutre", "epique", "colere", "joie", "rire", "pleurs", "amour", "chuchotement"]}}, "required": ["texte_francais", "nom_fichier"]}}},
@@ -104,14 +105,17 @@ def rechercher_sur_web(requete):
     except Exception as e:
         return f"Erreur : {e}"
 
-def generer_image(prompt_anglais, nom_fichier, medias_crees):
+def generer_image(prompt_anglais, nom_fichier, medias_crees, image_reference=""):
+    global IMAGE_REF_ACTIVE
     dossier = get_dossier_actif()
     try:
         nom = re.sub(r"[^a-zA-Z0-9_-]", "_", nom_fichier)
         if not nom.endswith(".jpg"):
             nom += f"_{int(time.time())}.jpg"
         chemin = os.path.join(dossier, nom)
-        statut = produire_image_intelligente(prompt_anglais, chemin, TOUTES_LES_CLES)
+        ref = os.path.join(dossier, os.path.basename(image_reference)) if image_reference else IMAGE_REF_ACTIVE
+        statut = produire_image_intelligente(prompt_anglais, chemin, TOUTES_LES_CLES, ref)
+        IMAGE_REF_ACTIVE = chemin
         medias_crees.append({"type": "image", "url": f"/media/{nom}", "nom": nom})
         return f"{statut} : image enregistree sous '{nom}'"
     except Exception as e:
@@ -231,6 +235,8 @@ class StudioHandler(BaseHTTPRequestHandler):
 
         if self.path == "/api/projects/create":
             nom_saisi = body.get("nom", "").strip() or f"Projet_{len(lister_projets()) + 1}_{int(time.time()) % 1000}"
+            global IMAGE_REF_ACTIVE
+            IMAGE_REF_ACTIVE = ""
             actif = set_projet_actif(nom_saisi)
             messages_historique[:] = [{"role": "system", "content": creer_system_prompt()}]
             self._repondre_json({"actif": actif, "projets": lister_projets(), "medias": lister_medias_projet()})
@@ -270,6 +276,8 @@ class StudioHandler(BaseHTTPRequestHandler):
             ext = nom_orig.lower()
             media_obj = None
             if ext.endswith((".jpg", ".jpeg", ".png", ".webp")):
+                global IMAGE_REF_ACTIVE
+                IMAGE_REF_ACTIVE = chemin
                 media_obj = {"type": "image", "url": f"/media/{nom_orig}", "nom": nom_orig}
                 note = f"Photo '{nom_orig}' importee."
             elif ext.endswith((".mp4", ".mov", ".webm")):
@@ -321,7 +329,7 @@ class StudioHandler(BaseHTTPRequestHandler):
                             if n == "rechercher_sur_web":
                                 out = rechercher_sur_web(a.get("requete", ""))
                             elif n == "generer_image":
-                                out = generer_image(a.get("prompt_anglais", ""), a.get("nom_fichier", "scene"), medias)
+                                out = generer_image(a.get("prompt_anglais", ""), a.get("nom_fichier", "scene"), medias, a.get("image_reference", ""))
                             elif n == "creer_clip_video":
                                 out = creer_clip_video(a.get("nom_image_source", ""), a.get("duree_secondes", 4), a.get("mouvement", "zoom_avant"), medias)
                             elif n == "assembler_film":
