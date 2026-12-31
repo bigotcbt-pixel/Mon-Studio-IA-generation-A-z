@@ -29,6 +29,7 @@ def creer_system_prompt():
     )
 
 messages_historique = [{"role": "system", "content": creer_system_prompt()}]
+FORCER_AGNES_KEY = ""
 
 def rechercher_sur_web(requete):
     try:
@@ -100,6 +101,17 @@ TOOLS = [
 ]
 
 def appeler_cf(msgs):
+    cle_ag = FORCER_AGNES_KEY or (AGNES_KEY if "AGNES_KEY" in globals() else "")
+    if FORCER_AGNES_KEY:
+        agnes_domain = "apihub.agnes-ai." + "com"
+        req_ag = urllib.request.Request(
+            f"https://{agnes_domain}/v1/chat/completions",
+            data=json.dumps({"model": "agnes-3.0-flash", "messages": msgs, "tools": TOOLS}).encode("utf-8"),
+            headers={"Authorization": f"Bearer {FORCER_AGNES_KEY.strip()}", "Content-Type": "application/json", "User-Agent": "Mozilla/5.0"}
+        )
+        with urllib.request.urlopen(req_ag, context=ctx, timeout=45) as resp_ag:
+            msg_ag = json.loads(resp_ag.read().decode("utf-8"))["choices"][0]["message"]
+            return {"success": True, "result": {"response": msg_ag.get("content") or "", "tool_calls": msg_ag.get("tool_calls") or []}}
     try:
         req = urllib.request.Request(f"{CF_BASE}/{MODELE_TEXTE}", data=json.dumps({"messages": msgs, "tools": TOOLS}).encode(), headers=HEADERS)
         with urllib.request.urlopen(req, context=ctx, timeout=45) as resp:
@@ -262,6 +274,10 @@ class StudioHandler(BaseHTTPRequestHandler):
             return
 
         if self.path == "/api/chat":
+            global FORCER_AGNES_KEY
+            fourn = body.get("fournisseur", "").lower()
+            cle_nav = (body.get("cle_api") or "").strip()
+            FORCER_AGNES_KEY = cle_nav if fourn == "agnes" and cle_nav else (AGNES_KEY if fourn == "agnes" and "AGNES_KEY" in globals() else "")
             medias, reply = [], ""
             try:
                 messages_historique[0] = {"role": "system", "content": creer_system_prompt()}
