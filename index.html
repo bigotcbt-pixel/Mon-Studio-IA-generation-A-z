@@ -21,7 +21,12 @@
   .box h3 { margin:0 0 8px; font-size:12px; text-transform:uppercase; color:var(--gold); letter-spacing:.6px; }
   .stat { display:flex; justify-content:space-between; font-size:13px; margin:5px 0; color:var(--muted); }
   .stat b { color:var(--text); }
-  .msg { padding:14px 18px; border-radius:14px; line-height:1.55; max-width:86%; white-space:pre-wrap; }
+  .msg { position:relative; padding:14px 36px 14px 18px; border-radius:14px; line-height:1.55; max-width:86%; white-space:pre-wrap; }
+  .del-msg { position:absolute; top:8px; right:8px; background:transparent; border:none; color:var(--muted); cursor:pointer; font-size:13px; padding:2px 5px; border-radius:6px; }
+  .del-msg:hover { color:#ff6b6b; background:rgba(255,107,107,.12); }
+  .media-foot { display:flex; justify-content:space-between; align-items:center; gap:6px; margin-top:5px; }
+  .del-media { background:transparent; border:1px solid var(--border); color:var(--muted); cursor:pointer; font-size:11px; padding:2px 7px; border-radius:6px; }
+  .del-media:hover { color:#ff6b6b; border-color:#ff6b6b; }
   .user { background:#232732; align-self:flex-end; border:1px solid #343a4a; }
   .bot { background:var(--panel); align-self:flex-start; border:1px solid var(--border); }
   .gallery { display:grid; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); gap:12px; margin-top:12px; }
@@ -179,7 +184,11 @@ document.getElementById("saveKeys").onclick=()=>{
 document.getElementById("clearKeys").onclick=()=>{ savedKeys={}; localStorage.removeItem("studio_keys"); renderKeysUI(); };
 
 function addMsg(text,cls,medias=[]){
-  const div=document.createElement("div"); div.className="msg "+cls; div.textContent=text;
+  const div=document.createElement("div"); div.className="msg "+cls;
+  const span=document.createElement("span"); span.textContent=text; div.appendChild(span);
+  const delBtn=document.createElement("button"); delBtn.type="button"; delBtn.className="del-msg"; delBtn.title="Supprimer ce message"; delBtn.textContent="🗑️";
+  delBtn.onclick=async()=>{ div.remove(); await fetch("/api/delete_text",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({text})}); };
+  div.appendChild(delBtn);
   if(medias.length){
     const gal=document.createElement("div"); gal.className="gallery";
     medias.forEach(m=>{
@@ -187,7 +196,19 @@ function addMsg(text,cls,medias=[]){
       if(m.type==="video"){ const v=document.createElement("video"); v.src=m.url; v.controls=true; v.loop=true; c.appendChild(v); }
       else if(m.type==="audio"){ const a=document.createElement("audio"); a.src=m.url; a.controls=true; c.appendChild(a); }
       else { const i=document.createElement("img"); i.src=m.url; i.onclick=()=>window.open(m.url,"_blank"); c.appendChild(i); }
-      if(m.nom){ const s=document.createElement("small"); s.textContent=m.nom; c.appendChild(s); }
+      const foot=document.createElement("div"); foot.className="media-foot";
+      const s=document.createElement("small"); s.textContent=m.nom||""; foot.appendChild(s);
+      if(m.nom){
+        const bm=document.createElement("button"); bm.type="button"; bm.className="del-media"; bm.textContent="🗑️ Supprimer";
+        bm.onclick=async()=>{
+          if(!confirm("Supprimer définitivement " + m.nom + " ?")) return;
+          const r=await fetch("/api/delete_media",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({nom:m.nom})});
+          const d=await r.json();
+          if(d.ok){ c.remove(); document.getElementById("statCount").textContent=d.count; }
+        };
+        foot.appendChild(bm);
+      }
+      c.appendChild(foot);
       gal.appendChild(c);
     });
     div.appendChild(gal);

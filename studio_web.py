@@ -190,6 +190,24 @@ class StudioHandler(BaseHTTPRequestHandler):
         length = int(self.headers.get("Content-Length", 0))
         body = json.loads(self.rfile.read(length).decode()) if length else {}
 
+        if self.path == "/api/delete_media":
+            nom = os.path.basename(body.get("nom", ""))
+            chemin = os.path.join(get_dossier_actif(), nom)
+            if nom and os.path.exists(chemin):
+                os.remove(chemin)
+            messages_historique[0] = {"role": "system", "content": creer_system_prompt()}
+            self._repondre_json({"ok": True, "count": len(lister_medias_projet())})
+            return
+
+        if self.path == "/api/delete_text":
+            txt = body.get("text", "")
+            messages_historique[:] = [
+                m for idx, m in enumerate(messages_historique)
+                if idx == 0 or m.get("content") != txt
+            ]
+            self._repondre_json({"ok": True})
+            return
+
         if self.path == "/api/projects/create":
             nom_saisi = body.get("nom", "").strip() or f"Projet_{len(lister_projets()) + 1}_{int(time.time()) % 1000}"
             actif = set_projet_actif(nom_saisi)
