@@ -25,9 +25,10 @@ def definir_moteur_image(moteur: str) -> str:
 def _appeler_hf(repo_id: str, prompt_anglais: str, hf_key: str, chemin_sortie: str):
     hf_domain = "router.huggingface." + "co"
     hf_url = f"https://{hf_domain}/hf-inference/models/{repo_id}"
+    params = {"num_inference_steps": 28, "guidance_scale": 3.5} if "dev" in repo_id else {"num_inference_steps": 4}
     req_hf = urllib.request.Request(
         hf_url,
-        data=json.dumps({"inputs": prompt_anglais}).encode("utf-8"),
+        data=json.dumps({"inputs": prompt_anglais, "parameters": params}).encode("utf-8"),
         headers={"Authorization": f"Bearer {hf_key}", "Content-Type": "application/json", "User-Agent": "Mozilla/5.0"}
     )
     with urllib.request.urlopen(req_hf, context=ctx, timeout=90) as resp_hf:
