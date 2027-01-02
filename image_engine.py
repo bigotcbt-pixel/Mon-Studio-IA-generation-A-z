@@ -1,9 +1,8 @@
+import certifi
 import base64, json, os, ssl, urllib.parse, urllib.request
 from cles_cf import CF_ACCOUNT_ID, CF_API_TOKEN
 
-ctx = ssl.create_default_context()
-ctx.check_hostname = False
-ctx.verify_mode = ssl.CERT_NONE
+ctx = ssl.create_default_context(cafile=certifi.where())
 
 CF_DOMAIN = "api.cloudflare." + "com"
 CF_IMG_URL = f"https://{CF_DOMAIN}/client/v4/accounts/{CF_ACCOUNT_ID}/ai/run/@cf/black-forest-labs/flux-1-schnell"

@@ -53,6 +53,7 @@
     <h1>◆ Studio IA</h1>
     <select id="projectSelect"></select>
     <button id="renameBtn" type="button" class="btn">✏️ Renommer</button>
+    <button id="deleteProjectBtn" type="button" class="btn">🗑️ Supprimer</button>
     <button id="newBtn" type="button" class="btn btn-gold">＋ Nouveau dossier</button>
   </div>
   <div class="row">
@@ -100,6 +101,7 @@
     </div>
     <div class="box">
       <h3>Contrôles rapides</h3>
+      <label style="display:block;margin-bottom:8px;cursor:pointer;"><input type="checkbox" id="garderPersos" checked> 🧬 Garder les mêmes personnages</label>
       <select id="imgEngineSelect" style="width:100%;margin-bottom:8px;" title="Moteur de génération d image">
         <option value="auto">🖼️ Image : Auto (CF → HF)</option>
         <option value="hf_schnell">⚡ HF : FLUX.1 Schnell</option>
@@ -281,6 +283,7 @@ async function init(){ renderKeysUI(); const r=await fetch("/api/projects"); con
 projectSelect.onchange=async()=>{ const r=await fetch("/api/projects/select",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({nom:projectSelect.value})}); const d=await r.json(); majProjet(d,`📂 Dossier "${d.actif}" chargé.`); };
 document.getElementById("newBtn").onclick=async()=>{ const nom=prompt("Nom du nouveau dossier (vide = auto) :",""); if(nom===null) return; const r=await fetch("/api/projects/create",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({nom})}); const d=await r.json(); majProjet(d,`✨ Nouveau dossier "${d.actif}" créé !`); };
 document.getElementById("renameBtn").onclick=async()=>{ const act=projectSelect.value, n=prompt("Nouveau nom :",act); if(!n||n.trim()===act) return; const r=await fetch("/api/projects/rename",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({nouveau_nom:n})}); const d=await r.json(); majProjet(d,`✏️ Renommé en "${d.actif}".`); };
+document.getElementById("deleteProjectBtn").onclick=async()=>{ const act=projectSelect.value; if(!confirm(`Supprimer le projet "${act}" et tous ses fichiers ?`)) return; const r=await fetch("/api/projects/delete",{method:"POST",headers:{"Content-Type":"application/json"},body:"{}"}); const d=await r.json(); majProjet(d,`🗑️ Projet "${act}" supprimé.`); };
 document.getElementById("voiceSelect").onchange=async(e)=>{ await fetch("/api/voice",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({genre:e.target.value})}); };
 document.getElementById("imgEngineSelect").onchange=async(e)=>{ await fetch("/api/img_engine",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({moteur:e.target.value})}); };
 document.getElementById("emotionSelect").onchange=async(e)=>{ await fetch("/api/emotion",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({emotion:e.target.value})}); };
@@ -319,7 +322,7 @@ form.onsubmit=async(e)=>{
   addMsg(t,"user"); input.value=""; input.style.height="74px"; sendBtn.disabled=true;
   const l=addMsg("⏳ Réflexion et création en cours...","bot");
   try{
-    const r=await fetch("/api/chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({message:fullMsg,fournisseur:activeProv,cle_api:savedKeys[activeProv]||"",cles:savedKeys})});
+    const r=await fetch("/api/chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({message:fullMsg,fournisseur:activeProv,cle_api:savedKeys[activeProv]||"",cles:savedKeys,garder_persos:document.getElementById("garderPersos").checked})});
     const d=await r.json(); l.remove(); addMsg(d.reply,"bot",d.medias||[]);
   }catch{ l.textContent="❌ Erreur de connexion au serveur."; }
   sendBtn.disabled=false; input.focus();

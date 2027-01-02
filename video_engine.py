@@ -1,10 +1,9 @@
+import certifi
 import base64, json, os, re, ssl, subprocess, time, urllib.error, urllib.request
 import imageio_ffmpeg
 from cles_cf import AGNES_KEY
 
-ctx = ssl.create_default_context()
-ctx.check_hostname = False
-ctx.verify_mode = ssl.CERT_NONE
+ctx = ssl.create_default_context(cafile=certifi.where())
 
 def _extraire_url_video(data):
     texte = json.dumps(data)
@@ -83,6 +82,6 @@ def produire_video_intelligente(chemin_img, chemin_vid, prompt):
 
     print("🎥 [Vidéo - Secours] Animation caméra FFmpeg local...")
     ffmpeg_bin = imageio_ffmpeg.get_ffmpeg_exe()
-    filtre = "scale=1920:1080,zoompan=z='min(zoom+0.0015,1.25)':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=100:s=1280x720:fps=25"
+    filtre = "scale=1920:1080:force_original_aspect_ratio=decrease,pad=1920:1080:(ow-iw)/2:(oh-ih)/2,zoompan=z='min(zoom+0.0015,1.25)':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=100:s=1280x720:fps=25"
     subprocess.run([ffmpeg_bin, "-y", "-loop", "1", "-i", chemin_img, "-vf", filtre, "-c:v", "libx264", "-t", "4", "-pix_fmt", "yuv420p", chemin_vid], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=True)
     return "Succès (Secours FFmpeg caméra fluide)"
